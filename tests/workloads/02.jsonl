@@ -1,0 +1,9 @@
+{"id":11,"op":"get","key":91}
+{"id":12,"op":"get","key":0}
+{"id":13,"op":"delete","key":0}
+{"id":14,"op":"get","key":18446744073709551615}
+{"id":15,"op":"put","key":0,"value":"de volta"}
+{"id":16,"op":"get","key":0}
+{"id":17,"op":"delete","key":91}
+{"id":18,"op":"get","key":91}
+{"id":19,"op":"verify"}

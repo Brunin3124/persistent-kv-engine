@@ -1,0 +1,27 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Storage engine • Relatório técnico</title>
+<style>
+@page{size:A4;margin:20mm}*{box-sizing:border-box}body{font:11.5pt/1.49 "DejaVu Sans",sans-serif;color:#182e38;margin:0}section+section{break-before:page}header{font-size:9pt;color:#17675f;letter-spacing:.08em;border-bottom:2px solid #17675f;padding-bottom:7px}h1{font-size:24pt;line-height:1.16;margin:20px 0 12px}h2{font-size:14pt;color:#125d55;margin:18px 0 5px}p{margin:4px 0 10px}table{border-collapse:collapse;width:100%;font-size:10.5pt}td,th{padding:6px;text-align:left;border-bottom:1px solid #bdcfcc}th{background:#e7f2ef}code{font-size:.94em}
+</style><section><header>ESTRUTURA DE DADOS 2 · 2026/2</header>
+<h1>Armazenamento persistente<br>de pares chave–valor</h1>
+<p>Uma escolha simplifica a busca neste projeto. A própria chave determina o caminho do registro em disco. Por exemplo, a chave decimal 91 corresponde ao arquivo <code>records/000000000000005b.kv</code>. A largura fixa de 16 dígitos hexadecimais cobre todo o intervalo de uint64.</p>
+<h2>Fluxo de uma operação</h2>
+<p>O script <code>run.sh</code> chama o leitor JSONL, que valida uma linha, executa a operação e escreve a resposta antes de ler a próxima. O módulo de armazenamento recebe a chave já validada. Em GET, ele abre diretamente o arquivo, confere o registro e devolve a string. Se a chave estiver ausente, devolve <code>not_found</code>.</p>
+<p>Em PUT, a engine codifica o texto em UTF-8, calcula o CRC32 e escreve um arquivo temporário no mesmo diretório. Após fechar o arquivo, <code>os.replace</code> instala a nova versão em uma única substituição. DELETE remove o arquivo da chave. Um PUT posterior recria o registro pelo mesmo caminho.</p>
+<h2>Formato de cada registro</h2>
+<table><tr><th>Posição em bytes</th><th>Conteúdo</th></tr><tr><td>0–3</td><td>Assinatura ASCII ED2A, que identifica o formato.</td></tr><tr><td>4–11</td><td>Chave uint64, também codificada no nome.</td></tr><tr><td>12–19</td><td>Quantidade de bytes do valor (uint64).</td></tr><tr><td>20–23</td><td>CRC32 dos bytes do valor (uint32).</td></tr><tr><td>24 em diante</td><td>Texto UTF-8, inclusive com comprimento zero.</td></tr></table>
+<p>Os inteiros usam big-endian. O cabeçalho ocupa 24 bytes para qualquer chave. Um texto como “ação” exige 6 bytes de valor, pois “ç” e “ã” ocupam dois bytes cada em UTF-8.</p>
+<h2>Persistência após reinício</h2>
+<p>O diretório é o índice persistente. Ao reabrir o mesmo banco, a engine calcula os mesmos caminhos e consulta o estado deixado pelo processo anterior. Nenhuma etapa de reconstrução é necessária.</p></section>
+<section><header>ESTRUTURA DE DADOS 2 · RESULTADOS</header><h1>Verificação e testes</h1>
+<p>VERIFY enumera os arquivos um de cada vez. Para cada registro, confere o nome, a assinatura, a chave, o tamanho, a validade do UTF-8 e o CRC32. Lê o valor em blocos de 64 KiB e informa erro ao encontrar a primeira inconsistência. Um banco vazio é válido.</p>
+<h2>Dois workloads em sequência</h2>
+<p>O teste foi executado em Linux com Python 3.12. Cada fase iniciou um processo por meio de <code>run.sh</code>. As duas usaram o mesmo diretório, inicialmente vazio. Cada objeto de resposta foi comparado com o gabarito da fase.</p>
+<table><tr><th>Workload próprio</th><th>O que foi observado</th><th>Respostas corretas</th></tr><tr><td>01 · gravação</td><td>Chaves 0 e 2⁶⁴−1, valor vazio, substituição com acentos e quebra de linha, remoção e VERIFY.</td><td>10 de 10</td></tr><tr><td>02 · reabertura</td><td>Leitura do valor atualizado, persistência da remoção, reinserção da chave 0 e VERIFY final.</td><td>9 de 9</td></tr></table>
+<p><b>Validação pública da disciplina.</b> O verificador oficial retornou PASS nas duas fases executadas sobre o mesmo diretório. Foram conferidas 8 respostas em persistence-setup e 5 em persistence-restart. A segunda fase recuperou “alfa-v2” e confirmou a ausência e a posterior reinserção da chave 20.</p>
+<p>A suíte também confirmou a detecção de truncamento, CRC divergente e troca de nome. Em um ensaio adicional, 96 valores de 1 MiB foram gravados e verificados com limite de 64 MiB de memória virtual para o processo. Todas as 97 operações retornaram <code>ok</code>.</p>
+<h2>Limitações</h2>
+<p>GET e PUT exigem memória proporcional ao tamanho de uma operação, incluindo as cópias feitas pelo interpretador JSON. VERIFY usa memória de trabalho limitada ao bloco e percorre todos os bytes dos registros. Muitos valores pequenos consomem inodes e espaço de alocação do sistema de arquivos. A implementação pressupõe uso por um processo de cada vez e encerramento normal.</p>
+<p>O CRC32 ajuda a detectar danos acidentais. Se alguém apagar um arquivo inteiro fora da engine, o estado observado equivale ao de um DELETE. O projeto não mantém histórico de remoções nem implementa recuperação após queda de energia.</p>
+<h2>Contribuições e uso de IA</h2>
+<p><b>Integrantes e contribuições efetivas:</b>Tanto Bruno e Felipe criaram a estrutura do projeto e realizaram implementações iniciais. Bruno realizou pesquisas procurando entender como engines funcionam. Felipe se preocupou em pesquisar como implementar a engine usando a linguagem Python</p>
+<p>O ChatGPT auxiliou tirando dúvidas, ajudando na documentação e refatorando código. Também conferiu se os testes rodam e se o projeto atende todos os requisitos exigidos pelo professor.</p></section></html>

@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/
+
+# Dados persistidos pela engine
+/dados/
+/dados_teste/
+/data-publica/
+/ensaio/
+*.kv
+
+# Resultados gerados
+/resultado*.jsonl
+/saida*.jsonl
+/setup-results.jsonl
+/restart-results.jsonl
+
+# Arquivos compactados
+*.zip
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Variáveis de ambiente
+.env

@@ -1,0 +1,23 @@
+# Preparacao
+chmod +x run.sh
+banco=$(mktemp -d -t ed2-demo.XXXXXX)
+
+# 1. Inserir e consultar
+cat demo/01_inserir.jsonl
+./run.sh --data-dir "$banco/dados" --input demo/01_inserir.jsonl --output "$banco/01.jsonl"
+cat "$banco/01.jsonl"
+ls "$banco/dados/records"
+
+# 2. Persistencia, atualizacao, remocao e integridade
+cat demo/02_manipular.jsonl
+./run.sh --data-dir "$banco/dados" --input demo/02_manipular.jsonl --output "$banco/02.jsonl"
+cat "$banco/02.jsonl"
+ls "$banco/dados/records"
+
+# 3. Corrupcao controlada (opcional)
+python3 demo/corromper.py "$banco"
+./run.sh --data-dir "$banco/dados" --input demo/03_integridade.jsonl --output "$banco/03.jsonl"
+cat "$banco/03.jsonl"
+
+# 4. Testes automatizados
+python3 -m unittest discover -s tests -v
