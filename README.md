@@ -4,6 +4,7 @@ Programa de linha de comando que grava pares chave–valor em disco. Requisitos 
 
 Grupo: Bruno Lima e Felipe Serejo.Versão usada na validação: Python 3.12.14 em Linux. O script inicia diretamente o interpretador.
 
+LINK PARA A APRESENTAÇÃO NO YOUTUBE: https://youtu.be/2NKPHa1WvAA
 ## Executar e conferir dois workloads
 
 ```sh
